@@ -1,0 +1,620 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mantenimiento Remoto</title>
+<style>
+    :root {
+        --azul: #2D6CDF;
+        --verde: #1F9D55;
+        --morado: #7C3AED;
+        --fondo: #F2F3F5;
+        --texto: #1F2A44;
+        --gris: #5A6472;
+        --consola-fondo: #0F172A;
+        --consola-texto: #D1D5DB;
+    }
+    * { box-sizing: border-box; }
+    html, body { max-width: 100%; overflow-x: hidden; }
+    body {
+        margin: 0;
+        font-family: -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+        background: var(--fondo);
+        color: var(--texto);
+    }
+    .contenedor { max-width: 1000px; margin: 0 auto; padding: 16px; }
+    h1 { font-size: 24px; margin: 8px 0 4px; }
+    p.subtitulo { color: var(--gris); margin: 0 0 20px; font-size: 14px; }
+
+    /* ---------- Login ---------- */
+    #pantallaLogin {
+        display: flex; align-items: center; justify-content: center;
+        min-height: 100vh; padding: 16px;
+    }
+    .tarjetaLogin {
+        background: white; border-radius: 14px; padding: 32px 28px;
+        width: 100%; max-width: 360px; box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+    }
+    .tarjetaLogin h2 { margin-top: 0; }
+    .campo { margin-bottom: 14px; }
+    .campo label { display: block; font-size: 13px; color: var(--gris); margin-bottom: 4px; }
+    .campo input {
+        width: 100%; padding: 10px 12px; border: 1px solid #D5D9E0; border-radius: 8px;
+        font-size: 15px;
+    }
+    .btn {
+        border: none; border-radius: 10px; padding: 11px 18px; font-size: 15px;
+        font-weight: 600; color: white; cursor: pointer; width: 100%;
+    }
+    .btn-azul { background: var(--azul); }
+    .btn-verde { background: var(--verde); }
+    .btn-morado { background: var(--morado); }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .errorTexto { color: #D9480F; font-size: 13px; margin-top: 8px; min-height: 18px; }
+
+    /* ---------- Panel ---------- */
+    #pantallaPanel { display: none; }
+    .barraSuperior {
+        display: flex; justify-content: space-between; align-items: center;
+        margin-bottom: 20px;
+    }
+    .btnSalir {
+        background: none; border: 1px solid #D5D9E0; border-radius: 8px;
+        padding: 8px 14px; cursor: pointer; font-size: 13px; color: var(--gris);
+    }
+
+    .listaPCs { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); margin-bottom: 24px; }
+    .tarjetaPC {
+        background: white; border-radius: 12px; padding: 16px; cursor: pointer;
+        border: 2px solid transparent; transition: border-color 0.15s;
+    }
+    .tarjetaPC:hover { border-color: var(--azul); }
+    .tarjetaPC.seleccionada { border-color: var(--azul); }
+    .tarjetaPC .nombre { font-weight: 700; font-size: 16px; margin-bottom: 6px; }
+    .estadoPunto { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; }
+    .estadoPunto.online { background: var(--verde); }
+    .estadoPunto.offline { background: #C4C9D2; }
+    .estadoTexto { font-size: 13px; color: var(--gris); }
+
+    .panelComandos { display: none; }
+    .panelComandos.visible { display: block; }
+    .botonesComando { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; margin-bottom: 16px; }
+
+    .consola {
+        background: var(--consola-fondo); color: var(--consola-texto);
+        border-radius: 10px; padding: 14px; font-family: Consolas, monospace;
+        font-size: 13px; white-space: pre-wrap; min-height: 220px; max-height: 420px;
+        overflow-y: auto; line-height: 1.5;
+    }
+    .consola.clara {
+        background: white; color: var(--texto); border: 1px solid #E4E7EC;
+        font-family: -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+        white-space: normal;
+    }
+    .vacio { text-align: center; color: var(--gris); padding: 40px 0; }
+
+    .cajaIA {
+        background: white; border-radius: 12px; padding: 16px; margin-top: 16px;
+        border: 1px solid #E4E7EC;
+    }
+    .filaIA { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .filaIA input { min-width: 0; }
+    .filaIA input {
+        flex: 1; padding: 10px 12px; border: 1px solid #D5D9E0; border-radius: 8px; font-size: 14px;
+    }
+    .cajaConfirmar {
+        background: #FFF7E6; border: 1px solid #F0B429; border-radius: 8px;
+        padding: 10px; margin-top: 10px;
+    }
+    .btnFoto {
+        background: #2D6CDF; color: white; padding: 10px 16px; border-radius: 8px;
+        font-size: 14px; font-weight: 600; cursor: pointer; white-space: nowrap;
+        display: inline-flex; align-items: center;
+    }
+    .btnFoto:hover { background: #1F5BC4; }
+
+    .tablaComponentes { width: 100%; border-collapse: collapse; font-size: 13px; }
+    .tablaComponentes th {
+        text-align: left; padding: 8px 10px; color: var(--gris); font-weight: 600;
+        border-bottom: 2px solid #E4E7EC;
+    }
+    .tablaComponentes td { padding: 8px 10px; border-bottom: 1px solid #EEF0F3; vertical-align: top; }
+    .tablaComponentes tr:last-child td { border-bottom: none; }
+    .etiquetaEstado {
+        display: inline-block; padding: 2px 8px; border-radius: 6px; font-size: 12px; font-weight: 600;
+    }
+    .etiquetaEstado.ok { background: #E6F7EC; color: #1F9D55; }
+    .etiquetaEstado.falla { background: #FDE8E8; color: #D9480F; }
+    .etiquetaEstado.info { background: #E8EEFC; color: #2D6CDF; }
+    .etiquetaEstado.foto { background: #FFF3D6; color: #A66A00; }
+    .etiquetaEstado.desconocido { background: #F1F2F4; color: var(--gris); }
+</style>
+</head>
+<body>
+
+<!-- ============== PANTALLA LOGIN ============== -->
+<div id="pantallaLogin">
+    <div class="tarjetaLogin">
+        <h2>🔧 Mantenimiento Remoto</h2>
+        <p class="subtitulo" style="margin-bottom:20px;">Inicia sesión para ver y controlar tus equipos.</p>
+        <div class="campo">
+            <label for="inputUsuario">Usuario</label>
+            <input id="inputUsuario" type="text" autocomplete="username" />
+        </div>
+        <div class="campo">
+            <label for="inputPassword">Contraseña</label>
+            <input id="inputPassword" type="password" autocomplete="current-password" />
+        </div>
+        <button class="btn btn-azul" id="btnLogin">Entrar</button>
+        <div class="errorTexto" id="loginError"></div>
+    </div>
+</div>
+
+<!-- ============== PANTALLA PANEL ============== -->
+<div id="pantallaPanel">
+    <div class="contenedor">
+        <div class="barraSuperior">
+            <div>
+                <h1>🔧 Mantenimiento Remoto</h1>
+                <p class="subtitulo" style="margin:0;">Selecciona una PC para diagnosticarla o darle mantenimiento.</p>
+            </div>
+            <button class="btnSalir" id="btnLogout">Cerrar sesión</button>
+        </div>
+
+        <div class="listaPCs" id="listaPCs">
+            <p class="vacio">Cargando computadoras...</p>
+        </div>
+
+        <div class="cajaIA" id="cajaDiagnosticoVisual">
+            <h4 style="margin-bottom:8px;">📷 Diagnóstico Visual</h4>
+            <p style="font-size:13px;color:var(--gris);margin:0 0 10px;">Toma o sube una foto de una PC, laptop, impresora o celular — la IA te dice qué problema muestra, en palabras simples. Funciona con o sin una PC seleccionada.</p>
+            <div class="filaIA" style="margin-bottom:8px;">
+                <input type="text" id="inputContextoFoto" placeholder="Opcional: cuéntame algo más (ej: no enciende, pantalla azul...)" />
+            </div>
+            <div class="filaIA">
+                <label for="inputFoto" class="btnFoto">📷 Tomar o elegir foto</label>
+                <input type="file" id="inputFoto" accept="image/*" capture="environment" style="display:none;" />
+                <span id="nombreFotoElegida" style="font-size:13px;color:var(--gris);align-self:center;max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">Ninguna foto elegida</span>
+                <button class="btn btn-azul" id="btnAnalizarFoto" style="width:auto;">Analizar foto</button>
+            </div>
+            <img id="previewFoto" style="display:none; max-width:180px; border-radius:8px; margin-top:10px;" />
+            <div class="consola" id="consolaFoto" style="display:none; margin-top:10px;"></div>
+            <div class="cajaConfirmar" id="cajaConfirmarFoto" style="display:none;">
+                <p style="font-size:12px;color:#7C5E10;margin:0;">Este diagnóstico sugiere un comando para <b id="pcParaFoto"></b>.</p>
+                <button class="btn" style="background:#D9480F;width:auto;margin-top:8px;" id="btnEjecutarFoto">Ejecutar en esta PC</button>
+            </div>
+        </div>
+
+        <div class="panelComandos" id="panelComandos">
+            <h3 id="tituloPCSeleccionada">—</h3>
+            <div class="botonesComando">
+                <button class="btn btn-azul" data-comando="diagnostico_pc">🧾 Ficha Técnica</button>
+                <button class="btn" style="background:#0EA5A5;" data-comando="componentes_pc">🧩 Componentes</button>
+                <button class="btn btn-verde" data-comando="mantenimiento_pc">🖥️ Mantenimiento de PC</button>
+                <button class="btn btn-morado" data-comando="identificar_impresora">🖨️ Identificar Impresora</button>
+            </div>
+            <div class="consola" id="consola">Elige una acción arriba para esta PC...</div>
+
+            <div class="cajaIA">
+                <h4 style="margin-bottom:8px;">🤖 Asistente IA</h4>
+                <p style="font-size:13px;color:var(--gris);margin:0 0 10px;">Escribe tu problema en tus propias palabras y te sugiero el comando exacto para esta PC.</p>
+                <div class="filaIA">
+                    <input type="text" id="inputPreguntaIA" placeholder="Ej: como veo la ip de esta pc" />
+                    <button class="btn btn-azul" id="btnPreguntarIA" style="width:auto;">Preguntar</button>
+                </div>
+                <div class="consola" id="consolaIA" style="display:none; margin-top:10px;"></div>
+                <div class="cajaConfirmar" id="cajaConfirmarIA" style="display:none;">
+                    <button class="btn" style="background:#D9480F;width:auto;" id="btnEjecutarIA">Ejecutar en esta PC</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+const API = ''; // mismo origen
+let token = localStorage.getItem('mr_token') || null;
+let pcSeleccionada = null;
+let intervaloListaPCs = null;
+let intervaloEstado = null;
+
+const pantallaLogin = document.getElementById('pantallaLogin');
+const pantallaPanel = document.getElementById('pantallaPanel');
+
+function mostrarPanel() {
+    pantallaLogin.style.display = 'none';
+    pantallaPanel.style.display = 'block';
+    cargarListaPCs();
+    intervaloListaPCs = setInterval(cargarListaPCs, 4000);
+}
+
+function mostrarLogin() {
+    pantallaPanel.style.display = 'none';
+    pantallaLogin.style.display = 'flex';
+    if (intervaloListaPCs) clearInterval(intervaloListaPCs);
+    if (intervaloEstado) clearInterval(intervaloEstado);
+}
+
+async function apiFetch(ruta, opciones = {}) {
+    opciones.headers = opciones.headers || {};
+    opciones.headers['Content-Type'] = 'application/json';
+    if (token) opciones.headers['Authorization'] = 'Bearer ' + token;
+    const resp = await fetch(API + ruta, opciones);
+    if (resp.status === 401) {
+        token = null;
+        localStorage.removeItem('mr_token');
+        mostrarLogin();
+        throw new Error('Sesión expirada');
+    }
+    return resp.json();
+}
+
+document.getElementById('btnLogin').addEventListener('click', hacerLogin);
+document.getElementById('inputPassword').addEventListener('keydown', e => { if (e.key === 'Enter') hacerLogin(); });
+
+async function hacerLogin() {
+    const username = document.getElementById('inputUsuario').value.trim();
+    const password = document.getElementById('inputPassword').value;
+    const errorDiv = document.getElementById('loginError');
+    errorDiv.textContent = '';
+    if (!username || !password) { errorDiv.textContent = 'Completa usuario y contraseña.'; return; }
+
+    try {
+        const resp = await fetch('/api/login', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ username, password })
+        });
+        const data = await resp.json();
+        if (!resp.ok) { errorDiv.textContent = data.error || 'No se pudo iniciar sesión.'; return; }
+        token = data.token;
+        localStorage.setItem('mr_token', token);
+        mostrarPanel();
+    } catch (e) {
+        errorDiv.textContent = 'No se pudo conectar con el servidor.';
+    }
+}
+
+document.getElementById('btnLogout').addEventListener('click', () => {
+    token = null;
+    localStorage.removeItem('mr_token');
+    mostrarLogin();
+});
+
+async function cargarListaPCs() {
+    try {
+        const data = await apiFetch('/api/pcs');
+        const cont = document.getElementById('listaPCs');
+        if (!data.pcs || data.pcs.length === 0) {
+            cont.innerHTML = '<p class="vacio">Todavía no hay ninguna PC conectada. Configura el Agente en una computadora para que aparezca aquí.</p>';
+            return;
+        }
+        cont.innerHTML = '';
+        data.pcs.forEach(pc => {
+            const div = document.createElement('div');
+            div.className = 'tarjetaPC' + (pcSeleccionada === pc.id ? ' seleccionada' : '');
+            div.innerHTML = `
+                <div class="nombre">${pc.name}</div>
+                <div class="estadoTexto"><span class="estadoPunto ${pc.online ? 'online' : 'offline'}"></span>${pc.online ? 'En línea' : 'Desconectada'}</div>
+            `;
+            div.addEventListener('click', () => seleccionarPC(pc.id, pc.name));
+            cont.appendChild(div);
+        });
+    } catch (e) { /* sesión expirada ya maneja redirección */ }
+}
+
+function seleccionarPC(id, nombre) {
+    pcSeleccionada = id;
+    document.getElementById('tituloPCSeleccionada').textContent = '📍 ' + nombre;
+    document.getElementById('panelComandos').classList.add('visible');
+    const consolaPrincipal = document.getElementById('consola');
+    consolaPrincipal.classList.remove('clara');
+    consolaPrincipal.textContent = 'Elige una acción arriba para esta PC...';
+    document.getElementById('consolaIA').style.display = 'none';
+    document.getElementById('cajaConfirmarIA').style.display = 'none';
+    document.getElementById('inputPreguntaIA').value = '';
+    cargarListaPCs();
+}
+
+// -------- Asistente IA --------
+let comandoSugeridoIA = null;
+
+document.getElementById('btnPreguntarIA').addEventListener('click', preguntarIA);
+document.getElementById('inputPreguntaIA').addEventListener('keydown', e => { if (e.key === 'Enter') preguntarIA(); });
+document.getElementById('btnEjecutarIA').addEventListener('click', ejecutarComandoIA);
+
+async function preguntarIA() {
+    const pregunta = document.getElementById('inputPreguntaIA').value.trim();
+    if (!pregunta || !pcSeleccionada) return;
+
+    const consolaIA = document.getElementById('consolaIA');
+    consolaIA.style.display = 'block';
+    consolaIA.textContent = 'Consultando al Asistente IA...';
+    document.getElementById('cajaConfirmarIA').style.display = 'none';
+    document.getElementById('btnPreguntarIA').disabled = true;
+
+    try {
+        const data = await apiFetch('/api/ia/preguntar', {
+            method: 'POST',
+            body: JSON.stringify({ pregunta })
+        });
+        if (data.error) {
+            consolaIA.textContent = '✖ ' + data.error;
+            comandoSugeridoIA = null;
+            return;
+        }
+        if (!data.comando) {
+            consolaIA.textContent = '✔ ' + data.explicacion;
+            comandoSugeridoIA = null;
+            return;
+        }
+        comandoSugeridoIA = data.comando;
+        consolaIA.textContent =
+            `✔ Explicación: ${data.explicacion}\n\n` +
+            `Comando sugerido: ${data.comando}\n` +
+            `Nivel de riesgo: ${data.riesgo}`;
+        document.getElementById('cajaConfirmarIA').style.display = 'block';
+    } catch (e) {
+        consolaIA.textContent = '✖ No se pudo consultar al Asistente IA.';
+    } finally {
+        document.getElementById('btnPreguntarIA').disabled = false;
+    }
+}
+
+async function ejecutarComandoIA() {
+    if (!comandoSugeridoIA || !pcSeleccionada) return;
+    const nombrePC = document.getElementById('tituloPCSeleccionada').textContent.replace('📍 ', '');
+    if (!confirm(`¿Ejecutar este comando en ${nombrePC}?\n\n${comandoSugeridoIA}`)) return;
+
+    const consolaIA = document.getElementById('consolaIA');
+    consolaIA.textContent = 'Enviando comando a la PC...';
+    document.getElementById('btnEjecutarIA').disabled = true;
+
+    try {
+        await apiFetch(`/api/pcs/${pcSeleccionada}/command`, {
+            method: 'POST',
+            body: JSON.stringify({ type: 'comando_ia', payload: comandoSugeridoIA })
+        });
+        consolaIA.textContent = 'Comando enviado. Esperando a que la PC lo ejecute...';
+        const intervalo = setInterval(async () => {
+            const data = await apiFetch(`/api/pcs/${pcSeleccionada}/status`);
+            if (data.commandStatus === 'done' && data.lastResult) {
+                clearInterval(intervalo);
+                const icono = data.lastResult.status === 'ok' ? '✔' : '✖';
+                consolaIA.textContent = `${icono} Resultado:\n\n${data.lastResult.output}`;
+                document.getElementById('cajaConfirmarIA').style.display = 'none';
+                document.getElementById('btnEjecutarIA').disabled = false;
+                comandoSugeridoIA = null;
+            }
+        }, 1500);
+    } catch (e) {
+        consolaIA.textContent = '✖ No se pudo enviar el comando.';
+        document.getElementById('btnEjecutarIA').disabled = false;
+    }
+}
+
+// -------- Diagnóstico Visual (foto) --------
+let comandoSugeridoFoto = null;
+
+document.getElementById('inputFoto').addEventListener('change', () => {
+    const archivo = document.getElementById('inputFoto').files[0];
+    const preview = document.getElementById('previewFoto');
+    const nombreSpan = document.getElementById('nombreFotoElegida');
+    if (archivo) {
+        preview.src = URL.createObjectURL(archivo);
+        preview.style.display = 'block';
+        nombreSpan.textContent = archivo.name;
+    } else {
+        nombreSpan.textContent = 'Ninguna foto elegida';
+    }
+});
+
+document.getElementById('btnAnalizarFoto').addEventListener('click', analizarFoto);
+document.getElementById('btnEjecutarFoto').addEventListener('click', ejecutarComandoFoto);
+
+// Comprime/redimensiona la foto en el propio navegador antes de mandarla —
+// respuestas más rápidas y funciona bien aunque la foto original sea pesada.
+function comprimirImagen(archivo, maxAncho = 1280, calidad = 0.75) {
+    return new Promise((resolve, reject) => {
+        const lector = new FileReader();
+        lector.onload = (e) => {
+            const img = new Image();
+            img.onload = () => {
+                let w = img.width, h = img.height;
+                if (w > maxAncho) { h = Math.round(h * (maxAncho / w)); w = maxAncho; }
+                const canvas = document.createElement('canvas');
+                canvas.width = w; canvas.height = h;
+                canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+                resolve(canvas.toDataURL('image/jpeg', calidad));
+            };
+            img.onerror = reject;
+            img.src = e.target.result;
+        };
+        lector.onerror = reject;
+        lector.readAsDataURL(archivo);
+    });
+}
+
+async function analizarFoto() {
+    const archivo = document.getElementById('inputFoto').files[0];
+    const contexto = document.getElementById('inputContextoFoto').value.trim();
+    if (!archivo) { alert('Primero elige o toma una foto.'); return; }
+
+    const consolaFoto = document.getElementById('consolaFoto');
+    consolaFoto.style.display = 'block';
+    consolaFoto.textContent = 'Analizando la foto con IA...';
+    document.getElementById('cajaConfirmarFoto').style.display = 'none';
+    document.getElementById('btnAnalizarFoto').disabled = true;
+
+    try {
+        const dataUrl = await comprimirImagen(archivo);
+        const [encabezado, base64] = dataUrl.split(',');
+        const mimeType = encabezado.match(/data:(.*);base64/)[1];
+
+        const data = await apiFetch('/api/ia/diagnosticar-foto', {
+            method: 'POST',
+            body: JSON.stringify({ imagenBase64: base64, mimeType, contexto })
+        });
+
+        if (data.error) {
+            consolaFoto.textContent = '✖ ' + data.error;
+            comandoSugeridoFoto = null;
+            return;
+        }
+
+        consolaFoto.textContent =
+            `✔ Diagnóstico: ${data.diagnostico}\n\n` +
+            `Nivel de riesgo: ${data.riesgo}`;
+
+        if (data.comando && data.comando.trim()) {
+            comandoSugeridoFoto = data.comando.trim();
+            consolaFoto.textContent += `\n\nComando sugerido: ${comandoSugeridoFoto}`;
+            if (pcSeleccionada) {
+                const nombrePC = document.getElementById('tituloPCSeleccionada').textContent.replace('📍 ', '');
+                document.getElementById('pcParaFoto').textContent = nombrePC;
+                document.getElementById('cajaConfirmarFoto').style.display = 'block';
+            } else {
+                consolaFoto.textContent += `\n\n(Selecciona una PC arriba si quieres ejecutar este comando ahí.)`;
+            }
+        } else {
+            comandoSugeridoFoto = null;
+        }
+    } catch (e) {
+        consolaFoto.textContent = '✖ No se pudo analizar la foto.';
+    } finally {
+        document.getElementById('btnAnalizarFoto').disabled = false;
+    }
+}
+
+async function ejecutarComandoFoto() {
+    if (!comandoSugeridoFoto || !pcSeleccionada) return;
+    const nombrePC = document.getElementById('tituloPCSeleccionada').textContent.replace('📍 ', '');
+    if (!confirm(`¿Ejecutar este comando en ${nombrePC}?\n\n${comandoSugeridoFoto}`)) return;
+
+    const consolaFoto = document.getElementById('consolaFoto');
+    consolaFoto.textContent = 'Enviando comando a la PC...';
+    document.getElementById('btnEjecutarFoto').disabled = true;
+
+    try {
+        await apiFetch(`/api/pcs/${pcSeleccionada}/command`, {
+            method: 'POST',
+            body: JSON.stringify({ type: 'comando_ia', payload: comandoSugeridoFoto })
+        });
+        consolaFoto.textContent = 'Comando enviado. Esperando a que la PC lo ejecute...';
+        const intervalo = setInterval(async () => {
+            const data = await apiFetch(`/api/pcs/${pcSeleccionada}/status`);
+            if (data.commandStatus === 'done' && data.lastResult) {
+                clearInterval(intervalo);
+                const icono = data.lastResult.status === 'ok' ? '✔' : '✖';
+                consolaFoto.textContent = `${icono} Resultado:\n\n${data.lastResult.output}`;
+                document.getElementById('cajaConfirmarFoto').style.display = 'none';
+                document.getElementById('btnEjecutarFoto').disabled = false;
+                comandoSugeridoFoto = null;
+            }
+        }, 1500);
+    } catch (e) {
+        consolaFoto.textContent = '✖ No se pudo enviar el comando.';
+        document.getElementById('btnEjecutarFoto').disabled = false;
+    }
+}
+
+document.querySelectorAll('[data-comando]').forEach(btn => {
+    btn.addEventListener('click', () => enviarComando(btn.getAttribute('data-comando')));
+});
+
+async function enviarComando(tipo) {
+    if (!pcSeleccionada) return;
+    const consola = document.getElementById('consola');
+    consola.textContent = 'Enviando instrucción a la PC...';
+    document.querySelectorAll('[data-comando]').forEach(b => b.disabled = true);
+
+    try {
+        await apiFetch(`/api/pcs/${pcSeleccionada}/command`, {
+            method: 'POST',
+            body: JSON.stringify({ type: tipo })
+        });
+        consola.textContent = 'Comando enviado. Esperando a que la PC lo ejecute...';
+        if (intervaloEstado) clearInterval(intervaloEstado);
+        intervaloEstado = setInterval(() => revisarEstado(consola), 1500);
+    } catch (e) {
+        consola.textContent = 'No se pudo enviar el comando: ' + e.message;
+        document.querySelectorAll('[data-comando]').forEach(b => b.disabled = false);
+    }
+}
+
+async function revisarEstado(consola) {
+    if (!pcSeleccionada) return;
+    try {
+        const data = await apiFetch(`/api/pcs/${pcSeleccionada}/status`);
+        if (data.commandStatus === 'running') {
+            consola.classList.remove('clara');
+            consola.textContent = 'La PC está ejecutando el comando, esto puede tardar unos segundos...';
+        } else if (data.commandStatus === 'done' && data.lastResult) {
+            clearInterval(intervaloEstado);
+            document.querySelectorAll('[data-comando]').forEach(b => b.disabled = false);
+            mostrarResultado(consola, data.lastResult);
+        }
+    } catch (e) { /* si expira la sesión ya se maneja */ }
+}
+
+// Muestra el resultado de un comando: como tabla si son datos de
+// componentes, o como texto normal en cualquier otro caso.
+function mostrarResultado(consolaEl, resultado) {
+    const icono = resultado.status === 'ok' ? '✔' : '✖';
+    let componentes = null;
+    try {
+        const parsed = JSON.parse(resultado.output);
+        if (Array.isArray(parsed) && parsed.length > 0 && parsed[0].componente) {
+            componentes = parsed;
+        }
+    } catch (e) { /* no era una tabla de componentes, se muestra como texto */ }
+
+    if (componentes) {
+        consolaEl.classList.add('clara');
+        consolaEl.innerHTML = renderTablaComponentes(componentes);
+    } else {
+        consolaEl.classList.remove('clara');
+        consolaEl.textContent = `${icono} Resultado:\n\n${resultado.output}`;
+    }
+}
+
+function escaparHtml(texto) {
+    const div = document.createElement('div');
+    div.textContent = texto === null || texto === undefined ? '' : String(texto);
+    return div.innerHTML;
+}
+
+function renderTablaComponentes(componentes) {
+    const filas = componentes.map(c => {
+        const e = (c.estado || '').toLowerCase();
+        let clase = 'desconocido';
+        if (e === 'ok') clase = 'ok';
+        else if (e === 'falla') clase = 'falla';
+        else if (e === 'info') clase = 'info';
+        else if (e.includes('foto')) clase = 'foto';
+
+        return `<tr>
+            <td><b>${escaparHtml(c.componente)}</b></td>
+            <td>${escaparHtml(c.marcaModelo)}</td>
+            <td>${escaparHtml(c.numeroSerie)}</td>
+            <td><span class="etiquetaEstado ${clase}">${escaparHtml(c.estado)}</span></td>
+            <td style="color:var(--gris);font-size:12px;">${escaparHtml(c.notas || '')}</td>
+        </tr>`;
+    }).join('');
+
+    return `<div style="overflow-x:auto;"><table class="tablaComponentes">
+        <thead><tr><th>Componente</th><th>Marca / Modelo</th><th>N° Serie</th><th>Estado</th><th>Notas</th></tr></thead>
+        <tbody>${filas}</tbody>
+    </table></div>`;
+}
+
+// ---------------- Arranque ----------------
+if (token) {
+    mostrarPanel();
+} else {
+    mostrarLogin();
+}
+</script>
+</body>
+</html>
